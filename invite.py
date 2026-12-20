@@ -112,8 +112,12 @@ def save(old,new):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('--user', type=username)
-    p.add_argument('--host',default='vpn.30na.top')
+    actions=p.add_mutually_exclusive_group()
+    actions.add_argument('--user', type=username)
+    actions.add_argument('--add', type=username)
+    actions.add_argument('--resend', type=username)
+    domain=Path('/etc/x30-l2tp/profile-host')
+    p.add_argument('--host',default=domain.read_text().strip() if domain.is_file() else 'vpn.30na.top')
     p.add_argument('--port',type=int,default=8443)
     p.add_argument('--minutes',type=int,choices=range(1,31),default=10)
     p.add_argument('--server')
@@ -122,8 +126,8 @@ def main():
     os.umask(0o077)
     require(shutil.which('qrencode'),'Install qrencode first')
     require(re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9.-]+',a.host) and 1024<=a.port<=65535,'Invalid host or port')
-    user=a.user or username(input('Username: '))
-    mode=input('1) New user  2) Resend existing profile [1]: ').strip() or '1'
+    user=a.add or a.resend or a.user or username(input('Username: '))
+    mode='1' if a.add else '2' if a.resend else input('1) New user  2) Resend existing profile [1]: ').strip() or '1'
     require(mode in ('1','2'),'Invalid mode')
     lock=open('/run/x30-invite.lock','a')
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
