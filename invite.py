@@ -11,6 +11,12 @@ def require(ok, msg):
     if not ok:
         raise SystemExit(msg)
 
+def username(raw):
+    clean = re.sub(r'[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]', '', raw).strip()
+    require(re.fullmatch('[a-z][a-z0-9_-]{1,30}', clean) and clean != 'sina',
+            'Invalid username. Start with a-z, use 2-31 lowercase ASCII letters, digits, _ or -; sina is reserved.')
+    return clean
+
 def account(text, user, mode):
     require(re.fullmatch('[a-z][a-z0-9_-]{1,30}', user) and user != 'sina',
             'Use 2-31 lowercase letters, digits, _ or -; sina is reserved.')
@@ -106,6 +112,7 @@ def save(old,new):
 
 def main():
     p=argparse.ArgumentParser()
+    p.add_argument('--user', type=username)
     p.add_argument('--host',default='vpn.30na.top')
     p.add_argument('--port',type=int,default=8443)
     p.add_argument('--minutes',type=int,choices=range(1,31),default=10)
@@ -115,7 +122,7 @@ def main():
     os.umask(0o077)
     require(shutil.which('qrencode'),'Install qrencode first')
     require(re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9.-]+',a.host) and 1024<=a.port<=65535,'Invalid host or port')
-    user=input('Username: ').strip()
+    user=a.user or username(input('Username: '))
     mode=input('1) New user  2) Resend existing profile [1]: ').strip() or '1'
     require(mode in ('1','2'),'Invalid mode')
     lock=open('/run/x30-invite.lock','a')
