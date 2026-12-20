@@ -42,6 +42,7 @@ case "$role" in
   [[ ! -s $f ]] || die "Existing $f preserved"
  done
  [[ -z $(ip rule show | grep -E '^107[78]:' || :) && -z $(ip route show table 77 2>/dev/null || :) ]] || die 'Routing conflict'
+ [[ -f invite.py && -f install-users.sh ]] || die "Missing user management files"
  [[ -f profile.py ]] || die 'Missing profile.py'
  if remote 'test -f /etc/x30-l2tp/role'; then
   remote "grep -Fxq 'gateway $peer' /etc/x30-l2tp/role" || die 'Gateway mismatch'
@@ -225,6 +226,8 @@ systemctl start strongswan-starter xl2tpd
 sleep 2
 for unit in strongswan-starter xl2tpd x30-policy l2tp-ssh-tunnel; do systemctl is-active "$unit"; done
 ipsec statusall | grep 'L2TP-IPsec'
+if [[ -n $domain ]]; then printf '%s\n' "$domain" > "$D/profile-host"; fi
+bash ./install-users.sh
 echo iran > "$D/role"
 echo "VPN ready. Credentials: $D/credentials"
 if [[ -n $domain ]]; then
